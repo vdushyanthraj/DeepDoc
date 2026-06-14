@@ -1,0 +1,32 @@
+Create a full-stack web application called "Avatar PDF AI Companion". This is a hackathon project where users upload a PDF, highlight text, and get AI-powered explanations. The unique feature is a floating, animated avatar that dynamically moves to the highlighted line and simulates speaking.
+
+### 1. Technology Stack & Setup
+- Frontend: React.js with Tailwind CSS for a modern UI. Use `pdfjs-dist` (PDF.js) to render the PDF pages onto HTML canvas or text layers so we can extract spatial coordinates.
+- Backend: Node.js with Express to securely handle requests to the AI API (e.g., Google Gemini API or OpenAI API).
+- State Management: Track the currently uploaded PDF, the active avatar type, the avatar's screen coordinates, and whether the avatar is currently "talking".
+
+### 2. PDF Viewer & Selection Detection
+- Create a clean drag-and-drop upload zone for PDF documents.
+- Render the PDF cleanly. Enable standard text selection over the rendered pages.
+- Implement a listener for text selection (using window.getSelection()). When a user highlights text, get the bounding rectangle (getBoundingClientRect()) of the selected text.
+- Show a small, floating "Ask Avatar" button right above or near the highlighted text selection.
+
+### 3. Changeable Avatar System
+- Provide a UI dropdown or visual selector to switch between different avatars (e.g., "Human", "Robot", "Cat", "Wizard").
+- Represent each avatar using simple, clean SVG structures or layered 2D image divs.
+- Each avatar must have two visual states:
+  1. Idle State: A static image or a very subtle CSS "floating/breathing" animation.
+  2. Talking State: A simple CSS keyframe animation that rapidly toggles a "mouth" path or overlay element (open and closed mouth) to simulate talking.
+
+### 4. Dynamic Movement & AI Logic
+- When the user highlights text and clicks "Ask Avatar":
+  1. Send the highlighted text to the backend AI route. The AI should generate a simple, concise explanation of that specific line.
+  2. Instantly calculate the absolute X and Y coordinates of the highlighted text on the screen.
+  3. Smoothly animate the avatar's position (using CSS transitions or transform: translate) from its home position to a spot directly in the margin next to that exact highlighted line.
+- While the AI response is being streamed or typed out word-by-word on the UI, switch the avatar to the "Talking State" (mouth moving).
+- As soon as the AI text finishes typing out, stop the mouth animation and return the avatar to the "Idle State".
+
+### 5. UI Layout Design
+- Use a split-screen layout: The left side is the PDF viewer container, and the right side is a sidebar showing the history of explanations.
+- The avatar should float smoothly *over* the layout on a high z-index layer so it can walk or fly directly next to the highlighted lines without breaking the PDF alignment.
+- Make the theme dark, sleek, and high-tech so it looks production-ready for a hackathon demo.
