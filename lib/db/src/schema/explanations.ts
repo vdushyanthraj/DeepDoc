@@ -8,6 +8,7 @@ export const explanationsTable = pgTable("explanations", {
   pdfTitle: text("pdf_title"),
   explanation: text("explanation").notNull(),
   avatarType: text("avatar_type").notNull().default("human"),
+  question: text("question"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

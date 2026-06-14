@@ -21,6 +21,22 @@ function isRateLimitError(err: unknown): boolean {
   return false;
 }
 
+function buildPrompt(selectedText: string, pdfTitle: string | null | undefined, question: string | null | undefined): string {
+  const doc = pdfTitle ? `\n(From: ${pdfTitle})` : "";
+  if (question && question.trim()) {
+    return `You are a brilliant AI companion in a PDF reader. Answer the user's question about the highlighted text concisely and clearly in 2-4 sentences. Be direct and insightful.
+
+Highlighted text: "${selectedText}"${doc}
+
+User's question: "${question.trim()}"
+
+Answer the question specifically — don't just explain the text generally.`;
+  }
+  return `You are a brilliant AI companion in a PDF reader. Explain the highlighted text clearly in 2-4 concise sentences. Be insightful, not surface-level.
+
+Highlighted text: "${selectedText}"${doc}`;
+}
+
 router.post("/pdf/explain", async (req, res): Promise<void> => {
   const parsed = ExplainTextBody.safeParse(req.body);
   if (!parsed.success) {
@@ -28,7 +44,7 @@ router.post("/pdf/explain", async (req, res): Promise<void> => {
     return;
   }
 
-  const { selectedText, pdfTitle, avatarType } = parsed.data;
+  const { selectedText, pdfTitle, avatarType, question } = parsed.data;
 
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
@@ -39,18 +55,7 @@ router.post("/pdf/explain", async (req, res): Promise<void> => {
   try {
     const stream = await ai.models.generateContentStream({
       model: "gemini-2.5-flash",
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: `You are a brilliant AI companion in a PDF reader. Explain the highlighted text clearly in 2-4 concise sentences. Be insightful, not surface-level.
-
-Highlighted text: "${selectedText}"${pdfTitle ? `\n(From: ${pdfTitle})` : ""}`,
-            },
-          ],
-        },
-      ],
+      contents: [{ role: "user", parts: [{ text: buildPrompt(selectedText, pdfTitle, question) }] }],
       config: { maxOutputTokens: 350 },
     });
 
@@ -67,6 +72,7 @@ Highlighted text: "${selectedText}"${pdfTitle ? `\n(From: ${pdfTitle})` : ""}`,
       pdfTitle: pdfTitle ?? null,
       explanation: fullExplanation,
       avatarType,
+      question: question ?? null,
     });
   } catch (err) {
     if (isRateLimitError(err)) {

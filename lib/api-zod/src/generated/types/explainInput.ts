@@ -12,4 +12,9 @@ export interface ExplainInput {
   /** @nullable */
   pdfTitle?: string | null;
   avatarType: string;
+  /**
+     * Optional specific question about the selected text
+     * @nullable
+     */
+  question?: string | null;
 }

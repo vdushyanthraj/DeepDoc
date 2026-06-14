@@ -26,7 +26,8 @@ export const HealthCheckResponse = zod.object({
 export const ExplainTextBody = zod.object({
   "selectedText": zod.string().min(1),
   "pdfTitle": zod.string().nullish(),
-  "avatarType": zod.string()
+  "avatarType": zod.string(),
+  "question": zod.string().nullish().describe('Optional specific question about the selected text')
 })
 
 

@@ -79,7 +79,8 @@ export function useExplainPdf() {
   const explain = useCallback(async (
     selectedText: string,
     pdfTitle: string | null,
-    avatarType: string
+    avatarType: string,
+    question?: string
   ) => {
     stopAll();
     setDisplayedText("");
@@ -93,7 +94,7 @@ export function useExplainPdf() {
       const response = await fetch("/api/pdf/explain", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ selectedText, pdfTitle, avatarType }),
+        body: JSON.stringify({ selectedText, pdfTitle, avatarType, question: question || null }),
       });
 
       const reader = response.body!.getReader();
