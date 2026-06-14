@@ -263,6 +263,23 @@
   .glow-border { animation: pulse-glow 2s ease-in-out infinite; border: 1px solid hsl(var(--primary)); }
 }
 
+/* PDF text layer — required for correct text selection alignment */
+.pdfTextLayer span,
+.pdfTextLayer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+.pdfTextLayer ::selection {
+  background: hsl(190 90% 50% / 0.35);
+}
+.pdfTextLayer .highlight {
+  background: hsl(190 90% 50% / 0.25);
+  border-radius: 2px;
+}
+
 @keyframes float {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-10px); }

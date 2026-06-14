@@ -1,13 +1,14 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfjsWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { X } from "lucide-react";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 interface PdfViewerProps {
   onHighlight: (text: string, rect: DOMRect) => void;
   onClearHighlight: () => void;
-  onFileLoad: (title: string) => void;
+  onFileLoad: (title: string | null) => void;
 }
 
 export function PdfViewer({ onHighlight, onClearHighlight, onFileLoad }: PdfViewerProps) {
@@ -30,6 +31,13 @@ export function PdfViewer({ onHighlight, onClearHighlight, onFileLoad }: PdfView
     onFileLoad(f.name);
     loadPdf(f);
   }, [onFileLoad, loadPdf]);
+
+  const handleClose = useCallback(() => {
+    setFile(null);
+    setPdfDoc(null);
+    onFileLoad(null);
+    onClearHighlight();
+  }, [onFileLoad, onClearHighlight]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -62,38 +70,53 @@ export function PdfViewer({ onHighlight, onClearHighlight, onFileLoad }: PdfView
 
   useEffect(() => {
     if (!pdfDoc || !containerRef.current) return;
+    let cancelled = false;
 
     const renderPages = async () => {
       if (!containerRef.current) return;
       containerRef.current.innerHTML = "";
 
       for (let i = 1; i <= pdfDoc.numPages; i++) {
+        if (cancelled) return;
         const page = await pdfDoc.getPage(i);
         const viewport = page.getViewport({ scale: 1.5 });
 
-        const pageContainer = document.createElement("div");
-        pageContainer.className = "relative mb-4 shadow-xl";
-        pageContainer.style.width = `${viewport.width}px`;
-        pageContainer.style.height = `${viewport.height}px`;
+        const pageWrapper = document.createElement("div");
+        pageWrapper.style.cssText = `
+          position: relative;
+          margin-bottom: 16px;
+          width: ${viewport.width}px;
+          height: ${viewport.height}px;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        `;
 
         const canvas = document.createElement("canvas");
         canvas.width = viewport.width;
         canvas.height = viewport.height;
-        canvas.className = "block";
-        pageContainer.appendChild(canvas);
+        canvas.style.cssText = "display: block;";
+        pageWrapper.appendChild(canvas);
 
         const textLayerDiv = document.createElement("div");
-        textLayerDiv.className = "textLayer";
+        textLayerDiv.className = "pdfTextLayer";
         textLayerDiv.style.cssText = `
-          position: absolute; top: 0; left: 0;
-          width: ${viewport.width}px; height: ${viewport.height}px;
-          line-height: 1; opacity: 0.4;
+          position: absolute;
+          top: 0; left: 0;
+          width: ${viewport.width}px;
+          height: ${viewport.height}px;
+          overflow: hidden;
+          line-height: 1;
+          text-size-adjust: none;
+          transform-origin: 0 0;
+          z-index: 2;
         `;
-        pageContainer.appendChild(textLayerDiv);
-        containerRef.current!.appendChild(pageContainer);
+        pageWrapper.appendChild(textLayerDiv);
+
+        if (!cancelled) containerRef.current?.appendChild(pageWrapper);
 
         const context = canvas.getContext("2d")!;
         await page.render({ canvasContext: context, viewport }).promise;
+
+        if (cancelled) return;
 
         const textLayer = new (pdfjsLib as any).TextLayer({
           textContentSource: page.streamTextContent(),
@@ -105,6 +128,7 @@ export function PdfViewer({ onHighlight, onClearHighlight, onFileLoad }: PdfView
     };
 
     renderPages();
+    return () => { cancelled = true; };
   }, [pdfDoc]);
 
   if (!file) {
@@ -142,9 +166,24 @@ export function PdfViewer({ onHighlight, onClearHighlight, onFileLoad }: PdfView
   }
 
   return (
-    <div
-      className="w-full h-full overflow-y-auto bg-background/90 p-8 flex flex-col items-center"
-      ref={containerRef}
-    />
+    <div className="relative w-full h-full flex flex-col">
+      {/* Toolbar */}
+      <div className="flex items-center justify-between px-4 py-2 bg-card/80 border-b border-border backdrop-blur-sm shrink-0">
+        <span className="font-mono text-xs text-primary/70 truncate max-w-[80%]">{file.name}</span>
+        <button
+          onClick={handleClose}
+          className="flex items-center gap-1 text-xs font-mono text-muted-foreground hover:text-destructive transition-colors px-2 py-1 rounded border border-transparent hover:border-destructive/50"
+          title="Close PDF"
+        >
+          <X className="w-3 h-3" />
+          Close
+        </button>
+      </div>
+      {/* PDF pages */}
+      <div
+        className="flex-1 overflow-y-auto bg-background/90 p-8 flex flex-col items-center"
+        ref={containerRef}
+      />
+    </div>
   );
 }

@@ -10,6 +10,14 @@ import { cn } from "@/lib/utils";
 
 export default function Home() {
   const [pdfTitle, setPdfTitle] = useState<string | null>(null);
+  const handleFileLoad = (title: string | null) => {
+    setPdfTitle(title);
+    if (!title) {
+      setSelection(null);
+      setAvatarPos(null);
+      setShowSpeechBubble(false);
+    }
+  };
   const [avatarType, setAvatarType] = useState<string>("Robot");
   
   const [selection, setSelection] = useState<{ text: string; rect: DOMRect } | null>(null);
@@ -75,7 +83,7 @@ export default function Home() {
         <PdfViewer 
           onHighlight={handleHighlight}
           onClearHighlight={handleClearHighlight}
-          onFileLoad={setPdfTitle}
+          onFileLoad={handleFileLoad}
         />
         
         {/* Floating Ask Avatar Button */}
