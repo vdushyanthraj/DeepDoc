@@ -79,8 +79,10 @@ export default function Home() {
   }, [isTalking]);
 
   const handleClearHighlight = useCallback(() => {
-    if (!isTalking) setSelection(null);
-  }, [isTalking]);
+    // Don't auto-clear while the popup is visible — user must explicitly
+    // dismiss via Escape, submit, or clicking outside the popup.
+    if (!isTalking && !selection) setSelection(null);
+  }, [isTalking, selection]);
 
   /* ── Kick off explanation/question ── */
   const handleSubmit = useCallback(async (q?: string) => {
@@ -103,14 +105,25 @@ export default function Home() {
     }, 5000);
   }, [selection, pdfTitle, avatarType, explain]);
 
-  /* ── Dismiss on Escape ── */
+  /* ── Dismiss popup on Escape or click-outside ── */
+  const popupRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { setSelection(null); setQuestion(""); }
     };
+    const onPointer = (e: PointerEvent) => {
+      if (selection && popupRef.current && !popupRef.current.contains(e.target as Node)) {
+        setSelection(null);
+        setQuestion("");
+      }
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [selection]);
 
   /* ── Avatar position ── */
   const avatarStyle: React.CSSProperties = avatarHighlightPos
@@ -154,6 +167,7 @@ export default function Home() {
         {/* Selection popup — question input + action buttons */}
         {selection && !isTalking && !showSpeechBubble && (
           <div
+            ref={popupRef}
             className="fixed z-40 w-[360px] bg-card/95 backdrop-blur-md border border-primary/60 rounded-xl shadow-[0_0_24px_rgba(0,255,255,0.15)] animate-in fade-in zoom-in-95 duration-150"
             style={{ top: popupTop, left: popupLeft }}
           >
