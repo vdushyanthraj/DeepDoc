@@ -10,6 +10,17 @@ import { ai } from "../../lib/gemini";
 
 const router: IRouter = Router();
 
+function isRateLimitError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as Record<string, unknown>;
+  if (e.status === 429) return true;
+  if (typeof e.message === "string") {
+    const msg = e.message.toLowerCase();
+    if (msg.includes("429") || msg.includes("quota") || msg.includes("resource_exhausted") || msg.includes("rate limit")) return true;
+  }
+  return false;
+}
+
 router.post("/pdf/explain", async (req, res): Promise<void> => {
   const parsed = ExplainTextBody.safeParse(req.body);
   if (!parsed.success) {
@@ -33,15 +44,14 @@ router.post("/pdf/explain", async (req, res): Promise<void> => {
           role: "user",
           parts: [
             {
-              text: `You are a brilliant AI companion embedded in a PDF reader. Explain the following highlighted text in a clear, concise, and engaging way. Keep the explanation to 2-4 sentences. Be insightful, not just surface-level.
+              text: `You are a brilliant AI companion in a PDF reader. Explain the highlighted text clearly in 2-4 concise sentences. Be insightful, not surface-level.
 
-Highlighted text:
-"${selectedText}"${pdfTitle ? `\n\n(From document: ${pdfTitle})` : ""}`,
+Highlighted text: "${selectedText}"${pdfTitle ? `\n(From: ${pdfTitle})` : ""}`,
             },
           ],
         },
       ],
-      config: { maxOutputTokens: 8192 },
+      config: { maxOutputTokens: 350 },
     });
 
     for await (const chunk of stream) {
@@ -59,8 +69,13 @@ Highlighted text:
       avatarType,
     });
   } catch (err) {
-    req.log.error({ err }, "Gemini stream error");
-    res.write(`data: ${JSON.stringify({ error: "AI error occurred" })}\n\n`);
+    if (isRateLimitError(err)) {
+      req.log.warn("Gemini rate limit hit (429)");
+      res.write(`data: ${JSON.stringify({ status: "ratelimit", message: "Rate limit reached" })}\n\n`);
+    } else {
+      req.log.error({ err }, "Gemini stream error");
+      res.write(`data: ${JSON.stringify({ error: "AI error occurred" })}\n\n`);
+    }
   }
 
   res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
